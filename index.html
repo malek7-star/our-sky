@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>سما نجومنا</title>
+  <style>
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: grid;
+      place-items: center;
+      color: #fff;
+      background: linear-gradient(180deg, #120c2b 0%, #2a174a 60%, #4b2354 100%);
+      padding: 24px;
+    }
+    .card {
+      width: 100%;
+      max-width: 400px;
+      text-align: center;
+      padding: 28px 20px;
+      border-radius: 24px;
+      background: rgba(255, 255, 255, 0.06);
+      backdrop-filter: blur(8px);
+    }
+    .hidden { display: none; }
+    .moon { font-size: 64px; margin: 12px 0 20px; }
+    input {
+      width: 100%;
+      padding: 14px 16px;
+      border-radius: 14px;
+      border: none;
+      font-size: 18px;
+      text-align: center;
+      margin-bottom: 14px;
+    }
+    button {
+      border: none;
+      border-radius: 14px;
+      padding: 12px 22px;
+      font-size: 16px;
+      font-weight: 700;
+      cursor: pointer;
+      background: #f2be5c;
+      color: #1b122b;
+    }
+    .stars {
+      position: relative;
+      width: 280px;
+      height: 240px;
+      margin: 18px auto;
+    }
+    .star {
+      position: absolute;
+      font-size: 32px;
+      line-height: 1;
+      padding: 8px;
+      border: none;
+      background: transparent;
+      transform: translate(-50%, -50%);
+      color: rgba(255, 255, 255, 0.28);
+      cursor: pointer;
+      transition: transform 0.25s ease, color 0.25s ease, text-shadow 0.25s ease;
+    }
+    .star:hover {
+      transform: translate(-50%, -50%) scale(1.18);
+      color: rgba(255, 209, 102, 0.75);
+    }
+    .star.lit {
+      color: #ffd166;
+      text-shadow: 0 0 14px rgba(255, 209, 102, 0.95);
+      transform: translate(-50%, -50%) scale(1.22);
+      cursor: default;
+    }
+    .msg { min-height: 64px; font-size: 19px; line-height: 1.6; margin: 14px 0 20px; }
+    .choices { display: flex; gap: 12px; justify-content: center; margin-top: 14px; }
+    .error { color: #ff9aa2; margin-top: 10px; min-height: 22px; }
+  </style>
+</head>
+<body>
+  <div class="card" id="lockScreen">
+    <h2>في سما معمولة لينا إحنا الاتنين</h2>
+    <div class="moon">🌙</div>
+    <input id="passInput" type="password" inputmode="numeric" placeholder="الباسورد" />
+    <button onclick="unlock()">افتح السما</button>
+    <div class="error" id="err"></div>
+  </div>
+
+  <div class="card hidden" id="skyScreen">
+    <h2 id="title">نوّر نجومنا</h2>
+    <div id="counter">0 من 10</div>
+    <div class="stars" id="stars"></div>
+    <div class="msg" id="msg">دوس على أي نجمة عشان تنوّر السما</div>
+
+    <div class="hidden" id="questionBox">
+      <p style="font-size:20px;font-weight:700;">من بين كل النجوم، اخترتك إنت ❤️</p>
+      <p>سنة 2027 لينا سوا؟</p>
+      <div class="choices">
+        <button onclick="finish()">أكيد</button>
+        <button onclick="finish()">طبعًا</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const PASSCODE = "2027";
+    const messages = [
+      "أول مرة اتكلمنا، ماكنتش أعرف إنك هتبقى يومي كله",
+      "ضحكتك بتصلّح أي يوم وحش",
+      "بحب إنك فاكر تفاصيلِي الصغيرة",
+      "حتى سكوتنا سوا حلو",
+      "إنت أول حد عايز أحكيله",
+      "معاك بحس إني في بيتي",
+      "خناقاتنا بتخلص، وإحنا لأ",
+      "لسه بفرح لما اسمك يظهر على موبايلي",
+      "عايز أعمل معاك ذكريات أكتر",
+      "ولو الزمن رجع، هختارك تاني"
+    ];
+
+    const coords = [
+      [140, 52], [195, 34], [242, 65], [250, 122], [212, 168],
+      [140, 215], [68, 168], [30, 122], [38, 65], [85, 34]
+    ];
+
+    const litStars = new Set();
+    let msgIndex = 0;
+
+    const starsEl = document.getElementById("stars");
+    coords.forEach(([x, y], i) => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "star";
+      btn.id = "star-" + i;
+      btn.textContent = "★";
+      btn.setAttribute("aria-label", `نجمة ${i + 1}`);
+      btn.style.left = x + "px";
+      btn.style.top = y + "px";
+      btn.addEventListener("click", () => lightStar(i));
+      starsEl.appendChild(btn);
+    });
+
+    function unlock() {
+      const val = document.getElementById("passInput").value.trim();
+      if (val === PASSCODE) {
+        document.getElementById("lockScreen").classList.add("hidden");
+        document.getElementById("skyScreen").classList.remove("hidden");
+      } else {
+        document.getElementById("err").textContent = "الباسورد غلط، جرّب تاني";
+      }
+    }
+
+    function lightStar(index) {
+      if (litStars.has(index)) return;
+
+      litStars.add(index);
+      const starBtn = document.getElementById("star-" + index);
+      starBtn.classList.add("lit");
+      starBtn.disabled = true;
+
+      const count = litStars.size;
+      document.getElementById("counter").textContent = `${count} من 10`;
+      document.getElementById("msg").textContent = messages[msgIndex % messages.length];
+      msgIndex++;
+
+      if (count === messages.length) {
+        document.getElementById("questionBox").classList.remove("hidden");
+      }
+    }
+
+    function finish() {
+      document.getElementById("questionBox").classList.add("hidden");
+      document.getElementById("counter").textContent = "10 من 10";
+      document.getElementById("msg").innerHTML = "ولو الزمن رجع، هختارك تاني<br><br><strong>كل سنة وإحنا سوا ❤️</strong>";
+    }
+  </script>
+</body>
+</html>
